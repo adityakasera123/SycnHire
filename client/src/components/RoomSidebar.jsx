@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { MessageSquare, FileText, Send, Lock, Check, Loader2 } from "lucide-react";
 import api from "../utils/api";
+import VideoCall from "./VideoCall";
 
 export default function RoomSidebar({
+  socket,
   roomId,
   isHost,
   messages,
@@ -68,6 +70,7 @@ export default function RoomSidebar({
 
   return (
     <aside className="w-80 border-l border-zinc-800 bg-zinc-900/50 flex flex-col shrink-0">
+        <VideoCall socket={socket} roomId={roomId} />
       {/* Sidebar Tabs */}
       <div className="h-10 px-2 border-b border-zinc-800 flex items-center gap-1 shrink-0">
         <button

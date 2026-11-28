@@ -68,7 +68,7 @@ export const setupSocket = (io) => {
       socket.to(roomId).emit("output-update", { output, isError });
     });
 
-    // 5. LIVE CHAT MESSAGE
+
    // 5. LIVE CHAT MESSAGE (Live sync + MongoDB save)
     socket.on(
       "send-message",
@@ -96,6 +96,27 @@ export const setupSocket = (io) => {
         }
       }
     );
+
+    // 6. WEBRTC AUDIO/VIDEO SIGNALING
+    socket.on("webrtc-ready", ({ roomId }) => {
+      socket.to(roomId).emit("webrtc-ready");
+    });
+
+    socket.on("webrtc-offer", ({ roomId, offer }) => {
+      socket.to(roomId).emit("webrtc-offer", { offer });
+    });
+
+    socket.on("webrtc-answer", ({ roomId, answer }) => {
+      socket.to(roomId).emit("webrtc-answer", { answer });
+    });
+
+    socket.on("webrtc-ice-candidate", ({ roomId, candidate }) => {
+      socket.to(roomId).emit("webrtc-ice-candidate", { candidate });
+    });
+
+    socket.on("webrtc-leave", ({ roomId }) => {
+      socket.to(roomId).emit("webrtc-leave");
+    });
     // 5. DISCONNECT (3-second grace period ke saath)
     socket.on("disconnect", () => {
       const { roomId, name, role } = socket.data || {};

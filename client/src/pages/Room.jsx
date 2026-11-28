@@ -54,6 +54,7 @@ const storageKey = `synchire_candidate_${roomId}`;
   const [isError, setIsError] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [messages, setMessages] = useState([]);
+  const [socketInstance, setSocketInstance] = useState(null);
 
   const socketRef = useRef(null);
   const isRemoteUpdate = useRef(false);
@@ -92,6 +93,7 @@ const storageKey = `synchire_candidate_${roomId}`;
 
     const socket = io("http://localhost:8000");
     socketRef.current = socket;
+    setSocketInstance(socket);
 
     const userName = isHost ? currentUser.name : candidateName.trim();
     const userRole = isHost ? "Interviewer" : "Candidate";
@@ -452,6 +454,7 @@ const handleCandidateJoin = (e) => {
      </main>
 
      <RoomSidebar
+       socket={socketInstance}
        roomId={roomId}
        isHost={isHost}
        messages={messages}
