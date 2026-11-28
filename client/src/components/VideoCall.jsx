@@ -22,6 +22,7 @@ export default function VideoCall({ socket, roomId }) {
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
   const [remoteConnected, setRemoteConnected] = useState(false);
+  const [peerInCall, setPeerInCall] = useState(false);
 
   const localVideoRef = useRef(null);
   const remoteVideoRef = useRef(null);
@@ -69,6 +70,7 @@ export default function VideoCall({ socket, roomId }) {
       });
       localStreamRef.current = stream;
       setInCall(true);
+      setPeerInCall(false);
       setMicOn(true);
       setCamOn(true);
 
@@ -129,7 +131,14 @@ export default function VideoCall({ socket, roomId }) {
 
     // Jab doosra user call join kare, offer bana kar bhejo
     const handleReady = async () => {
-      if (!localStreamRef.current) return;
+      if (!localStreamRef.current) {
+        setPeerInCall(true);
+        toast("Incoming Audio/Video Call! Click Join to connect.", {
+          icon: "📞",
+          duration: 5000,
+        });
+        return;
+      }
       const pc = createPeerConnection();
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
@@ -172,6 +181,7 @@ export default function VideoCall({ socket, roomId }) {
         remoteVideoRef.current.srcObject = null;
       }
       setRemoteConnected(false);
+      setPeerInCall(false);
     };
 
     socket.on("webrtc-ready", handleReady);
@@ -202,16 +212,33 @@ export default function VideoCall({ socket, roomId }) {
   }, []);
 
   // Call start nahi hui toh compact Join Call bar dikhao
+ // Call start nahi hui toh Join button ya Incoming Call banner dikhao
   if (!inCall) {
     return (
       <div className="p-3 border-b border-zinc-800 bg-zinc-900/80 shrink-0">
-        <button
-          onClick={startCall}
-          className="w-full inline-flex items-center justify-center gap-2 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white transition"
-        >
-          <PhoneCall className="w-3.5 h-3.5" />
-          Join Audio / Video Call
-        </button>
+        {peerInCall ? (
+          <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-medium text-emerald-400">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              <span>Call is active — waiting for you</span>
+            </div>
+            <button
+              onClick={startCall}
+              className="w-full inline-flex items-center justify-center gap-2 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition"
+            >
+              <PhoneCall className="w-3.5 h-3.5" />
+              Accept & Join Call
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={startCall}
+            className="w-full inline-flex items-center justify-center gap-2 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white transition"
+          >
+            <PhoneCall className="w-3.5 h-3.5" />
+            Join Audio / Video Call
+          </button>
+        )}
       </div>
     );
   }
