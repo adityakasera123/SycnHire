@@ -182,6 +182,7 @@ export default function VideoCall({ socket, roomId }) {
       }
       setRemoteConnected(false);
       setPeerInCall(false);
+      toast("Other participant left the call", { icon: "📵" });
     };
 
     socket.on("webrtc-ready", handleReady);
