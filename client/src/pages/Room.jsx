@@ -53,6 +53,7 @@ const storageKey = `synchire_candidate_${roomId}`;
   const [output, setOutput] = useState("");
   const [isError, setIsError] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
+  const [customInput, setCustomInput] = useState("");
   const [messages, setMessages] = useState([]);
   const [socketInstance, setSocketInstance] = useState(null);
 
@@ -167,7 +168,11 @@ const storageKey = `synchire_candidate_${roomId}`;
     setIsError(false);
 
     try {
-      const { data } = await api.post("/code/run", { language, code });
+      const { data } = await api.post("/code/run", {
+     language,
+     code,
+     stdin: customInput,
+   });
       const finalOutput = data.output || "(No output)";
       setOutput(finalOutput);
       setIsError(data.isError);
@@ -442,7 +447,7 @@ const handleCandidateJoin = (e) => {
          />
        </div>
 
-       <OutputTerminal
+      <OutputTerminal
          output={output}
          isError={isError}
          isRunning={isRunning}
@@ -450,6 +455,8 @@ const handleCandidateJoin = (e) => {
            setOutput("");
            setIsError(false);
          }}
+         customInput={customInput}
+         onCustomInputChange={setCustomInput}
        />
      </main>
 
