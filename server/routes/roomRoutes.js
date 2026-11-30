@@ -5,6 +5,8 @@ import {
   getRoomById,
   getRoomNotes,
   updateRoomNotes,
+  getHiddenTestCases,
+  updateHiddenTestCases,
   endRoom,
 } from "../controllers/roomController.js";
 import { protect } from "../middleware/authMiddleware.js";
@@ -23,4 +25,10 @@ router
   .route("/:roomId/notes")
   .get(protect, getRoomNotes)
   .patch(protect, updateRoomNotes);
+
+  router
+  .route("/:roomId/testcases")
+  .get(protect, getHiddenTestCases)
+  .patch(protect, updateHiddenTestCases);
+  
 export default router;

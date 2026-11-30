@@ -40,6 +40,12 @@ const roomSchema = new mongoose.Schema(
         timestamp: String,
       },
     ],
+    hiddenTestCases: [
+      {
+        input: { type: String, default: "" },
+        expectedOutput: { type: String, default: "" },
+      },
+    ],
     status: {
       type: String,
       enum: ["active", "ended"],

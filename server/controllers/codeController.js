@@ -1,3 +1,5 @@
+import Room from "../models/Room.js";
+
 // Judge0 CE Language IDs
 const LANGUAGE_IDS = {
   javascript: 63, // Node.js
@@ -51,6 +53,82 @@ export const runCode = async (req, res) => {
     );
 
     res.status(200).json({ output, isError });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+// POST /api/code/run-tests (Sirf Host ke liye — saare hidden test cases run karega)
+export const runHiddenTestCases = async (req, res) => {
+  try {
+    const { roomId, language, code } = req.body;
+
+    if (!code) return res.status(400).json({ message: "Code is required" });
+
+    const languageId = LANGUAGE_IDS[language];
+    if (!languageId) {
+      return res.status(400).json({ message: "Unsupported language" });
+    }
+
+    const room = await Room.findOne({ roomId });
+    if (!room) return res.status(404).json({ message: "Room not found" });
+
+    if (room.host.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: "Not authorized" });
+    }
+
+    const testCases = room.hiddenTestCases || [];
+    if (testCases.length === 0) {
+      return res.status(400).json({ message: "No hidden test cases added yet" });
+    }
+
+    const results = [];
+    let passedCount = 0;
+
+    for (let i = 0; i < testCases.length; i++) {
+      const tc = testCases[i];
+      const response = await fetch(
+        "https://ce.judge0.com/submissions?base64_encoded=false&wait=true",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source_code: code,
+            language_id: languageId,
+            stdin: tc.input || "",
+          }),
+        }
+      );
+
+      const data = await response.json();
+      const actualOutput = (
+        data.stdout ||
+        data.stderr ||
+        data.compile_output ||
+        ""
+      ).trim();
+      const expected = (tc.expectedOutput || "").trim();
+      const isError = Boolean(
+        data.stderr || data.compile_output || (data.status && data.status.id > 3)
+      );
+      const passed = !isError && actualOutput === expected;
+
+      if (passed) passedCount++;
+
+      results.push({
+        index: i + 1,
+        input: tc.input,
+        expectedOutput: expected,
+        actualOutput,
+        passed,
+        isError,
+      });
+    }
+
+    res.status(200).json({
+      passedCount,
+      totalCount: testCases.length,
+      results,
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

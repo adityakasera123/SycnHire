@@ -45,7 +45,7 @@ export const getRoomById = async (req, res) => {
   try {
    const room = await Room.findOne({ roomId: req.params.roomId })
       .populate("host", "name")
-      .select("-notes -messages");
+      .select("-notes -messages -hiddenTestCases");
 
     if (!room) {
       return res.status(404).json({ message: "Interview room not found" });
@@ -115,6 +115,40 @@ export const updateRoomNotes = async (req, res) => {
     await room.save();
 
     res.status(200).json({ notes: room.notes });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+// GET /api/rooms/:roomId/testcases (Sirf Host ke liye)
+export const getHiddenTestCases = async (req, res) => {
+  try {
+    const room = await Room.findOne({ roomId: req.params.roomId });
+    if (!room) return res.status(404).json({ message: "Room not found" });
+
+    if (room.host.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: "Not authorized" });
+    }
+
+    res.status(200).json({ hiddenTestCases: room.hiddenTestCases || [] });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// PATCH /api/rooms/:roomId/testcases (Sirf Host ke liye)
+export const updateHiddenTestCases = async (req, res) => {
+  try {
+    const room = await Room.findOne({ roomId: req.params.roomId });
+    if (!room) return res.status(404).json({ message: "Room not found" });
+
+    if (room.host.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: "Not authorized" });
+    }
+
+    room.hiddenTestCases = req.body.hiddenTestCases || [];
+    await room.save();
+
+    res.status(200).json({ hiddenTestCases: room.hiddenTestCases });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
