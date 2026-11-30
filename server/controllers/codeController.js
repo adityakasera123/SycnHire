@@ -8,7 +8,7 @@ const LANGUAGE_IDS = {
 
 export const runCode = async (req, res) => {
   try {
-    const { language, code } = req.body;
+    const { language, code, stdin = "" } = req.body;
 
     if (!code) {
       return res.status(400).json({ message: "Code is required" });
@@ -27,6 +27,7 @@ export const runCode = async (req, res) => {
         body: JSON.stringify({
           source_code: code,
           language_id: languageId,
+          stdin,
         }),
       }
     );
