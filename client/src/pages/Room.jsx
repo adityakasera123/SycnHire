@@ -457,6 +457,10 @@ const handleCandidateJoin = (e) => {
          }}
          customInput={customInput}
          onCustomInputChange={setCustomInput}
+         isHost={isHost}
+            roomId={roomId}
+            language={language}
+            code={code}
        />
      </main>
 
