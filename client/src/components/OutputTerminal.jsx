@@ -33,11 +33,14 @@ export default function OutputTerminal({
   const [newExpected, setNewExpected] = useState("");
   const [isRunningTests, setIsRunningTests] = useState(false);
   const [testResults, setTestResults] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitResults, setSubmitResults] = useState(null);
 
   // Normal Run dabate hi Output tab par switch ho jao
-  useEffect(() => {
+ useEffect(() => {
     if (isRunning) {
       setActiveTab("output");
+      setSubmitResults(null);
     }
   }, [isRunning]);
 
@@ -109,7 +112,26 @@ export default function OutputTerminal({
       setIsRunningTests(false);
     }
   };
+const handleCandidateSubmit = async () => {
+    if (!code?.trim()) return toast.error("Editor is empty");
+    onClear();
+    setIsSubmitting(true);
+    setSubmitResults(null);
+    setActiveTab("output");
 
+    try {
+      const { data } = await api.post("/code/submit", {
+        roomId,
+        language,
+        code,
+      });
+      setSubmitResults(data);
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Submission failed");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
   return (
     <div className="h-56 sm:h-60 border-t border-zinc-800 bg-zinc-950 flex flex-col shrink-0">
       {/* Terminal Header with Tabs */}
@@ -165,6 +187,20 @@ export default function OutputTerminal({
         </div>
 
         {/* Right Header Actions */}
+        {!isHost && (
+          <button
+            onClick={handleCandidateSubmit}
+            disabled={isSubmitting}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-[11px] font-medium text-white transition disabled:opacity-40"
+          >
+            {isSubmitting ? (
+              <Loader2 className="w-3 h-3 animate-spin" />
+            ) : (
+              <CheckCircle2 className="w-3 h-3" />
+            )}
+            Submit
+          </button>
+        )}
         {activeTab === "output" && output && (
           <button
             onClick={onClear}
@@ -204,6 +240,39 @@ export default function OutputTerminal({
       {/* TAB 1: OUTPUT */}
       {activeTab === "output" && (
         <div className="flex-1 p-4 overflow-y-auto font-mono text-xs sm:text-sm">
+            {!isHost && submitResults && (
+            <div className="mb-3 space-y-2 font-sans">
+              <div
+                className={`px-3 py-2 rounded-lg border font-medium ${
+                  submitResults.passedCount === submitResults.totalCount
+                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                    : "bg-red-500/10 border-red-500/30 text-red-400"
+                }`}
+              >
+                Submission Result: {submitResults.passedCount} /{" "}
+                {submitResults.totalCount} Hidden Test Cases Passed
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {submitResults.results.map((r) => (
+                  <span
+                    key={r.index}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border ${
+                      r.passed
+                        ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+                        : "bg-red-500/10 border-red-500/20 text-red-400"
+                    }`}
+                  >
+                    {r.passed ? (
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    ) : (
+                      <XCircle className="w-3.5 h-3.5" />
+                    )}
+                    Test Case #{r.index}: {r.passed ? "Passed" : "Failed"}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           {output ? (
             <pre
               className={`whitespace-pre-wrap break-words ${
