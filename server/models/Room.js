@@ -23,6 +23,18 @@ const roomSchema = new mongoose.Schema(
       enum: ["javascript", "python", "cpp", "java"],
       default: "javascript",
     },
+    problemStatement: {
+      type: String,
+      default: "",
+    },
+    sampleInput: {
+      type: String,
+      default: "",
+    },
+    sampleOutput: {
+      type: String,
+      default: "",
+    },
     code: {
       type: String,
       default: "// Write your code here...\n",

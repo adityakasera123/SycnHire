@@ -4,7 +4,7 @@ import Room from "../models/Room.js";
 // 1. CREATE ROOM (POST /api/rooms) - Protected
 export const createRoom = async (req, res) => {
   try {
-    const { title, language } = req.body;
+    const { title, language, problemStatement, sampleInput, sampleOutput } = req.body;
 
     if (!title) {
       return res.status(400).json({ message: "Interview title is required" });
@@ -13,11 +13,14 @@ export const createRoom = async (req, res) => {
     // Unique short Room ID banana (e.g., "sync-a1b2c3")
     const roomId = `sync-${crypto.randomBytes(3).toString("hex")}`;
 
-    const room = await Room.create({
+   const room = await Room.create({
       roomId,
+      host: req.user._id,
       title,
       language: language || "javascript",
-      host: req.user._id, // Security Guard (protect) se mila user ID
+      problemStatement: problemStatement || "",
+      sampleInput: sampleInput || "",
+      sampleOutput: sampleOutput || "",
     });
 
     res.status(201).json(room);
