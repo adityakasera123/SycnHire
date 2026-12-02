@@ -3,7 +3,6 @@ import { useParams, useNavigate } from "react-router-dom";
 import { io } from "socket.io-client";
 import Editor from "@monaco-editor/react";
 import ProblemPanel from "../components/ProblemPanel";
-import { FileText } from "lucide-react"; // agar pehle se nahi hai
 import {
   ArrowLeft,
   Copy,
@@ -18,6 +17,7 @@ import {
   Lock,
   Play,
   Loader2,
+  FileText,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../utils/api";
@@ -370,6 +370,17 @@ const handleCandidateJoin = (e) => {
             <span>{participants.length} Live</span>
           </div>
 
+  <button
+  onClick={() => setShowProblem((prev) => !prev)}
+  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ${
+    showProblem
+      ? "bg-indigo-500/15 border-indigo-500/40 text-indigo-300"
+      : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+  }`}
+>
+  <FileText className="w-3.5 h-3.5" />
+  Problem
+</button>   
           {/* Language Selector */}
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-800 border border-zinc-700/60">
             <Code2 className="w-3.5 h-3.5 text-indigo-400" />
@@ -435,7 +446,17 @@ const handleCandidateJoin = (e) => {
 
      {/* Monaco Code Editor + Output Terminal */}
       {/* Main Split Workspace: Left (Editor + Terminal) | Right (Chat + Notes) */}
+
    <div className="flex-1 flex overflow-hidden">
+    {showProblem && (
+    <ProblemPanel
+      title={room?.title}
+      problemStatement={room?.problemStatement}
+      sampleInput={room?.sampleInput}
+      sampleOutput={room?.sampleOutput}
+      onClose={() => setShowProblem(false)}
+    />
+  )}
      <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
        <div className="flex-1 overflow-hidden">
          <Editor
