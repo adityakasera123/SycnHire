@@ -2,6 +2,8 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { io } from "socket.io-client";
 import Editor from "@monaco-editor/react";
+import ProblemPanel from "../components/ProblemPanel";
+import { FileText } from "lucide-react"; // agar pehle se nahi hai
 import {
   ArrowLeft,
   Copy,
@@ -51,6 +53,7 @@ const storageKey = `synchire_candidate_${roomId}`;
 
   // Code Execution Output states
   const [output, setOutput] = useState("");
+  const [showProblem, setShowProblem] = useState(true);
   const [isError, setIsError] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [customInput, setCustomInput] = useState("");
@@ -67,8 +70,14 @@ const storageKey = `synchire_candidate_${roomId}`;
   useEffect(() => {
     const fetchRoom = async () => {
       try {
-        const { data } = await api.get(`/rooms/${roomId}`);
-        setRoom(data);
+       const { data } = await api.get(`/rooms/${roomId}`);
+setRoom(data);
+if (data.sampleInput) {
+  setCustomInput(data.sampleInput);
+}
+if (!data.problemStatement && !data.sampleInput && !data.sampleOutput) {
+  setShowProblem(false);
+}
         setCode(data.code || "// Write your code here...\n");
         setLanguage(data.language || "javascript");
 

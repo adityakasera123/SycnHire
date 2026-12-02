@@ -13,6 +13,9 @@ const LANGUAGES = [
 export default function CreateRoomModal({ isOpen, onClose, onRoomCreated }) {
   const [title, setTitle] = useState("");
   const [language, setLanguage] = useState("javascript");
+  const [problemStatement, setProblemStatement] = useState("");
+const [sampleInput, setSampleInput] = useState("");
+const [sampleOutput, setSampleOutput] = useState("");
   const [loading, setLoading] = useState(false);
 
   if (!isOpen) return null;
@@ -23,7 +26,13 @@ export default function CreateRoomModal({ isOpen, onClose, onRoomCreated }) {
 
     setLoading(true);
     try {
-      const { data } = await api.post("/rooms", { title, language });
+      const { data } = await api.post("/rooms", {
+  title,
+  language,
+  problemStatement,
+  sampleInput,
+  sampleOutput,
+});
       toast.success("Interview room created!");
       onRoomCreated(data); // Dashboard ki list turant update karega
       setTitle("");
@@ -97,6 +106,46 @@ export default function CreateRoomModal({ isOpen, onClose, onRoomCreated }) {
             </div>
           </div>
 
+            <div>
+  <label className="block text-xs font-medium text-zinc-400 mb-1">
+    Problem Statement (Optional)
+  </label>
+  <textarea
+    rows={3}
+    value={problemStatement}
+    onChange={(e) => setProblemStatement(e.target.value)}
+    placeholder="Describe the coding problem, constraints, and examples..."
+    className="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 resize-none"
+  />
+</div>
+
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  <div>
+    <label className="block text-xs font-medium text-zinc-400 mb-1">
+      Sample Input (Pre-fills Custom Input)
+    </label>
+    <textarea
+      rows={2}
+      value={sampleInput}
+      onChange={(e) => setSampleInput(e.target.value)}
+      placeholder="e.g. Adi"
+      className="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 font-mono text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 resize-none"
+    />
+  </div>
+
+  <div>
+    <label className="block text-xs font-medium text-zinc-400 mb-1">
+      Sample Output
+    </label>
+    <textarea
+      rows={2}
+      value={sampleOutput}
+      onChange={(e) => setSampleOutput(e.target.value)}
+      placeholder="e.g. Hello Adi"
+      className="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 font-mono text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 resize-none"
+    />
+  </div>
+</div>
           {/* Actions */}
           <div className="flex items-center justify-end gap-3 pt-2">
             <button
