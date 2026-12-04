@@ -43,7 +43,7 @@ export default function Room() {
   const [error, setError] = useState("");
 
   // Candidate lobby states
-const storageKey = `synchire_candidate_${roomId}`;
+  const storageKey = `synchire_candidate_${roomId}`;
   const savedCandidate = sessionStorage.getItem(storageKey) || "";
 
   const [candidateName, setCandidateName] = useState(savedCandidate);
@@ -54,7 +54,7 @@ const storageKey = `synchire_candidate_${roomId}`;
   const [language, setLanguage] = useState("javascript");
   const [participants, setParticipants] = useState([]);
 
-  // Code Execution Output states
+  // Code Execution Output & Waiting Room states
   const [output, setOutput] = useState("");
   const [showProblem, setShowProblem] = useState(true);
   const [waitingList, setWaitingList] = useState([]);
@@ -75,14 +75,14 @@ const storageKey = `synchire_candidate_${roomId}`;
   useEffect(() => {
     const fetchRoom = async () => {
       try {
-       const { data } = await api.get(`/rooms/${roomId}`);
-setRoom(data);
-if (data.sampleInput) {
-  setCustomInput(data.sampleInput);
-}
-if (!data.problemStatement && !data.sampleInput && !data.sampleOutput) {
-  setShowProblem(false);
-}
+        const { data } = await api.get(`/rooms/${roomId}`);
+        setRoom(data);
+        if (data.sampleInput) {
+          setCustomInput(data.sampleInput);
+        }
+        if (!data.problemStatement && !data.sampleInput && !data.sampleOutput) {
+          setShowProblem(false);
+        }
         setCode(data.code || "// Write your code here...\n");
         setLanguage(data.language || "javascript");
 
@@ -102,7 +102,7 @@ if (!data.problemStatement && !data.sampleInput && !data.sampleOutput) {
   const isHost = Boolean(currentUser && room?.host?._id === currentUser._id);
   const isReadOnly = room?.status === "ended";
 
-  // 2. Connect to Socket.io once user has joined the room
+  // 2. Connect to Socket.io once user has entered name / is host
   useEffect(() => {
     if (!hasJoined || !room) return;
 
@@ -111,19 +111,16 @@ if (!data.problemStatement && !data.sampleInput && !data.sampleOutput) {
     setSocketInstance(socket);
 
     const userName = isHost ? currentUser.name : candidateName.trim();
-    const userRole = isHost ? "Interviewer" : "Candidate";
 
-    const amIHost = (room?.host?._id || room?.host) === user?._id;
-
-    if (amIHost) {
+    if (isHost) {
       // Host seedha room mein enter karega
       setJoinStatus("admitted");
-      socket.emit("join-room", { roomId, name: user.name, role: "Host" });
+      socket.emit("join-room", { roomId, name: userName, role: "Interviewer" });
       socket.emit("get-waiting-list", { roomId });
     } else {
       // Candidate pehle waiting lobby mein rukega
       setJoinStatus("waiting");
-      socket.emit("request-join", { roomId, name: user.name });
+      socket.emit("request-join", { roomId, name: userName });
     }
 
     const handleWaitingListUpdate = (list) => {
@@ -132,7 +129,7 @@ if (!data.problemStatement && !data.sampleInput && !data.sampleOutput) {
 
     const handleJoinApproved = () => {
       setJoinStatus("admitted");
-      socket.emit("join-room", { roomId, name: user.name, role: "Candidate" });
+      socket.emit("join-room", { roomId, name: userName, role: "Candidate" });
     };
 
     const handleJoinDenied = () => {
@@ -169,16 +166,15 @@ if (!data.problemStatement && !data.sampleInput && !data.sampleOutput) {
       setOutput(newOutput);
       setIsError(newIsError);
     });
-    socket.on("receive-message", (msg) => {
-  setMessages((prev) => [...prev, msg]);
-});
 
-return () => {
+    socket.on("receive-message", (msg) => {
+      setMessages((prev) => [...prev, msg]);
+    });
+
+    return () => {
       socket.off("waiting-list-update", handleWaitingListUpdate);
       socket.off("join-approved", handleJoinApproved);
       socket.off("join-denied", handleJoinDenied);
-    };
-    return () => {
       socket.disconnect();
     };
   }, [hasJoined, roomId, room?._id]);
@@ -190,7 +186,6 @@ return () => {
     const updatedCode = value ?? "";
     setCode(updatedCode);
 
-    // Agar yeh update server se aaya tha, toh wapas emit mat karo
     if (isRemoteUpdate.current) {
       isRemoteUpdate.current = false;
       return;
@@ -207,17 +202,16 @@ return () => {
     socketRef.current?.emit("language-change", { roomId, language: newLang });
   };
 
-  // 5. Run Code via Backend (Piston API) & Sync Output
+  // 5. Waiting Room Admit / Deny Handlers
   const handleAdmit = (candidateSocketId) => {
-    socket.emit("admit-candidate", { roomId, candidateSocketId });
+    socketRef.current?.emit("admit-candidate", { roomId, candidateSocketId });
   };
 
   const handleDeny = (candidateSocketId) => {
-    socket.emit("deny-candidate", { roomId, candidateSocketId });
+    socketRef.current?.emit("deny-candidate", { roomId, candidateSocketId });
   };
 
-  // 👇 Tumhara purana handleRunCode yahan rahega
-  const handleRunCode = async () => {
+  // 6. Run Code via Backend & Sync Output
   const handleRunCode = async () => {
     if (!code.trim()) return;
     setIsRunning(true);
@@ -226,15 +220,14 @@ return () => {
 
     try {
       const { data } = await api.post("/code/run", {
-     language,
-     code,
-     stdin: customInput,
-   });
+        language,
+        code,
+        stdin: customInput,
+      });
       const finalOutput = data.output || "(No output)";
       setOutput(finalOutput);
       setIsError(data.isError);
 
-      // Doosre user ki screen par bhi output sync kar do
       socketRef.current?.emit("code-output", {
         roomId,
         output: finalOutput,
@@ -251,22 +244,22 @@ return () => {
   };
 
   const handleSendMessage = (message) => {
-  const senderName = isHost ? currentUser.name : candidateName.trim();
-  const senderRole = isHost ? "Interviewer" : "Candidate";
-  socketRef.current?.emit("send-message", {
-    roomId,
-    message,
-    senderName,
-    senderRole,
-  });
-};
+    const senderName = isHost ? currentUser.name : candidateName.trim();
+    const senderRole = isHost ? "Interviewer" : "Candidate";
+    socketRef.current?.emit("send-message", {
+      roomId,
+      message,
+      senderName,
+      senderRole,
+    });
+  };
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
     toast.success("Invite link copied!");
   };
 
-const handleCandidateJoin = (e) => {
+  const handleCandidateJoin = (e) => {
     e.preventDefault();
     const trimmed = candidateName.trim();
     if (!trimmed) return;
@@ -296,9 +289,9 @@ const handleCandidateJoin = (e) => {
           </p>
           <button
             onClick={() => {
-                sessionStorage.removeItem(storageKey);
-                navigate("/login");
-              }}
+              sessionStorage.removeItem(storageKey);
+              navigate("/login");
+            }}
             className="mt-6 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sm font-medium text-white transition"
           >
             Go to Home
@@ -308,7 +301,7 @@ const handleCandidateJoin = (e) => {
     );
   }
 
-  // CANDIDATE LOBBY
+  // CANDIDATE NAME ENTRY FORM
   if (!isHost && !hasJoined) {
     return (
       <div className="min-h-screen bg-zinc-950 flex items-center justify-center px-4">
@@ -357,6 +350,65 @@ const handleCandidateJoin = (e) => {
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
+        </div>
+      </div>
+    );
+  }
+
+  // CANDIDATE WAITING LOBBY SCREEN
+  if (!isHost && (joinStatus === "waiting" || joinStatus === "checking")) {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-4">
+        <div className="max-w-md w-full rounded-2xl bg-zinc-900/90 border border-zinc-800 p-6 text-center space-y-4 shadow-xl">
+          <div className="w-12 h-12 mx-auto rounded-full bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center">
+            <Clock className="w-6 h-6 text-indigo-400 animate-pulse" />
+          </div>
+          <h2 className="text-lg font-semibold text-zinc-100">
+            Waiting for Host to Admit You
+          </h2>
+          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+            Hi <span className="text-zinc-200 font-medium">{candidateName}</span>,
+            you are in the waiting lobby for{" "}
+            <span className="text-zinc-200 font-medium">{room?.title}</span>.
+            The interview workspace will open as soon as the interviewer lets you in.
+          </p>
+          <button
+            onClick={() => {
+              sessionStorage.removeItem(storageKey);
+              navigate("/login");
+            }}
+            className="mt-2 px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition"
+          >
+            Leave Lobby
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // CANDIDATE ENTRY DENIED SCREEN
+  if (!isHost && joinStatus === "denied") {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-4">
+        <div className="max-w-md w-full rounded-2xl bg-zinc-900/90 border border-red-500/30 p-6 text-center space-y-4 shadow-xl">
+          <div className="w-12 h-12 mx-auto rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center">
+            <UserX className="w-6 h-6 text-red-400" />
+          </div>
+          <h2 className="text-lg font-semibold text-zinc-100">
+            Entry Declined by Host
+          </h2>
+          <p className="text-xs sm:text-sm text-zinc-400">
+            The interviewer declined your request to join this room.
+          </p>
+          <button
+            onClick={() => {
+              sessionStorage.removeItem(storageKey);
+              navigate("/login");
+            }}
+            className="mt-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white transition"
+          >
+            Exit Room
+          </button>
         </div>
       </div>
     );
@@ -418,17 +470,18 @@ const handleCandidateJoin = (e) => {
             <span>{participants.length} Live</span>
           </div>
 
-  <button
-  onClick={() => setShowProblem((prev) => !prev)}
-  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ${
-    showProblem
-      ? "bg-indigo-500/15 border-indigo-500/40 text-indigo-300"
-      : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
-  }`}
->
-  <FileText className="w-3.5 h-3.5" />
-  Problem
-</button>   
+          <button
+            onClick={() => setShowProblem((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ${
+              showProblem
+                ? "bg-indigo-500/15 border-indigo-500/40 text-indigo-300"
+                : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            <FileText className="w-3.5 h-3.5" />
+            Problem
+          </button>
+
           {/* Language Selector */}
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-800 border border-zinc-700/60">
             <Code2 className="w-3.5 h-3.5 text-indigo-400" />
@@ -450,7 +503,7 @@ const handleCandidateJoin = (e) => {
             </select>
           </div>
 
-              {/* Run Code Button */}
+          {/* Run Code Button */}
           <button
             onClick={handleRunCode}
             disabled={isRunning}
@@ -484,6 +537,39 @@ const handleCandidateJoin = (e) => {
         </div>
       </header>
 
+      {/* Host Waiting Room Banner */}
+      {isHost && waitingList.length > 0 && (
+        <div className="bg-indigo-950/80 border-b border-indigo-500/40 px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+          {waitingList.map((candidate) => (
+            <div
+              key={candidate.socketId}
+              className="flex items-center justify-between w-full sm:w-auto gap-4 bg-zinc-900/90 border border-zinc-800 px-3 py-1.5 rounded-lg"
+            >
+              <span className="text-xs text-zinc-200">
+                <strong className="text-indigo-300">{candidate.name}</strong> is
+                waiting to join
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => handleAdmit(candidate.socketId)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white transition"
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  Admit
+                </button>
+                <button
+                  onClick={() => handleDeny(candidate.socketId)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-zinc-800 hover:bg-red-600/80 text-xs font-medium text-zinc-300 hover:text-white transition"
+                >
+                  <UserX className="w-3.5 h-3.5" />
+                  Deny
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Read-Only Banner (agar room ended ho) */}
       {isReadOnly && (
         <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/20 text-amber-300 text-xs flex items-center justify-center gap-2">
@@ -492,66 +578,65 @@ const handleCandidateJoin = (e) => {
         </div>
       )}
 
-     {/* Monaco Code Editor + Output Terminal */}
-      {/* Main Split Workspace: Left (Editor + Terminal) | Right (Chat + Notes) */}
+      {/* Main Split Workspace */}
+      <div className="flex-1 flex overflow-hidden">
+        {showProblem && (
+          <ProblemPanel
+            title={room?.title}
+            problemStatement={room?.problemStatement}
+            sampleInput={room?.sampleInput}
+            sampleOutput={room?.sampleOutput}
+            onClose={() => setShowProblem(false)}
+          />
+        )}
 
-   <div className="flex-1 flex overflow-hidden">
-    {showProblem && (
-    <ProblemPanel
-      title={room?.title}
-      problemStatement={room?.problemStatement}
-      sampleInput={room?.sampleInput}
-      sampleOutput={room?.sampleOutput}
-      onClose={() => setShowProblem(false)}
-    />
-  )}
-     <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
-       <div className="flex-1 overflow-hidden">
-         <Editor
-           height="100%"
-           language={language}
-           value={code}
-           theme="vs-dark"
-           onChange={handleCodeChange}
-           options={{
-             fontSize: 14,
-             minimap: { enabled: false },
-             scrollBeyondLastLine: false,
-             automaticLayout: true,
-             readOnly: isReadOnly,
-             padding: { top: 16 },
-             fontFamily: "JetBrains Mono, Menlo, Monaco, Consolas, monospace",
-           }}
-         />
-       </div>
+        <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
+          <div className="flex-1 overflow-hidden">
+            <Editor
+              height="100%"
+              language={language}
+              value={code}
+              theme="vs-dark"
+              onChange={handleCodeChange}
+              options={{
+                fontSize: 14,
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                automaticLayout: true,
+                readOnly: isReadOnly,
+                padding: { top: 16 },
+                fontFamily: "JetBrains Mono, Menlo, Monaco, Consolas, monospace",
+              }}
+            />
+          </div>
 
-      <OutputTerminal
-         output={output}
-         isError={isError}
-         isRunning={isRunning}
-         onClear={() => {
-           setOutput("");
-           setIsError(false);
-         }}
-         customInput={customInput}
-         onCustomInputChange={setCustomInput}
-         isHost={isHost}
+          <OutputTerminal
+            output={output}
+            isError={isError}
+            isRunning={isRunning}
+            onClear={() => {
+              setOutput("");
+              setIsError(false);
+            }}
+            customInput={customInput}
+            onCustomInputChange={setCustomInput}
+            isHost={isHost}
             roomId={roomId}
             language={language}
             code={code}
-       />
-     </main>
+          />
+        </main>
 
-     <RoomSidebar
-       socket={socketInstance}
-       roomId={roomId}
-       isHost={isHost}
-       messages={messages}
-       onSendMessage={handleSendMessage}
-       onLoadMessages={setMessages}
-       currentUserName={isHost ? currentUser?.name : candidateName.trim()}
-     />
-   </div>
+        <RoomSidebar
+          socket={socketInstance}
+          roomId={roomId}
+          isHost={isHost}
+          messages={messages}
+          onSendMessage={handleSendMessage}
+          onLoadMessages={setMessages}
+          currentUserName={isHost ? currentUser?.name : candidateName.trim()}
+        />
+      </div>
     </div>
   );
 }
