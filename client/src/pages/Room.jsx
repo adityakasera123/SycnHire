@@ -13,6 +13,9 @@ import {
   ShieldCheck,
   User,
   LogOut,
+  Clock,
+  UserCheck,
+  UserX,
   ArrowRight,
   Lock,
   Play,
@@ -54,6 +57,8 @@ const storageKey = `synchire_candidate_${roomId}`;
   // Code Execution Output states
   const [output, setOutput] = useState("");
   const [showProblem, setShowProblem] = useState(true);
+  const [waitingList, setWaitingList] = useState([]);
+  const [joinStatus, setJoinStatus] = useState("checking"); // "checking" | "waiting" | "admitted" | "denied"
   const [isError, setIsError] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [customInput, setCustomInput] = useState("");
@@ -108,7 +113,35 @@ if (!data.problemStatement && !data.sampleInput && !data.sampleOutput) {
     const userName = isHost ? currentUser.name : candidateName.trim();
     const userRole = isHost ? "Interviewer" : "Candidate";
 
-    socket.emit("join-room", { roomId, name: userName, role: userRole });
+    const amIHost = (room?.host?._id || room?.host) === user?._id;
+
+    if (amIHost) {
+      // Host seedha room mein enter karega
+      setJoinStatus("admitted");
+      socket.emit("join-room", { roomId, name: user.name, role: "Host" });
+      socket.emit("get-waiting-list", { roomId });
+    } else {
+      // Candidate pehle waiting lobby mein rukega
+      setJoinStatus("waiting");
+      socket.emit("request-join", { roomId, name: user.name });
+    }
+
+    const handleWaitingListUpdate = (list) => {
+      setWaitingList(list);
+    };
+
+    const handleJoinApproved = () => {
+      setJoinStatus("admitted");
+      socket.emit("join-room", { roomId, name: user.name, role: "Candidate" });
+    };
+
+    const handleJoinDenied = () => {
+      setJoinStatus("denied");
+    };
+
+    socket.on("waiting-list-update", handleWaitingListUpdate);
+    socket.on("join-approved", handleJoinApproved);
+    socket.on("join-denied", handleJoinDenied);
 
     socket.on("participants-update", (list) => {
       setParticipants(list);
@@ -140,6 +173,11 @@ if (!data.problemStatement && !data.sampleInput && !data.sampleOutput) {
   setMessages((prev) => [...prev, msg]);
 });
 
+return () => {
+      socket.off("waiting-list-update", handleWaitingListUpdate);
+      socket.off("join-approved", handleJoinApproved);
+      socket.off("join-denied", handleJoinDenied);
+    };
     return () => {
       socket.disconnect();
     };
@@ -170,6 +208,16 @@ if (!data.problemStatement && !data.sampleInput && !data.sampleOutput) {
   };
 
   // 5. Run Code via Backend (Piston API) & Sync Output
+  const handleAdmit = (candidateSocketId) => {
+    socket.emit("admit-candidate", { roomId, candidateSocketId });
+  };
+
+  const handleDeny = (candidateSocketId) => {
+    socket.emit("deny-candidate", { roomId, candidateSocketId });
+  };
+
+  // 👇 Tumhara purana handleRunCode yahan rahega
+  const handleRunCode = async () => {
   const handleRunCode = async () => {
     if (!code.trim()) return;
     setIsRunning(true);
