@@ -5,6 +5,8 @@ const saveTimers = new Map();
 const disconnectTimers = new Map();
 
 export const setupSocket = (io) => {
+  const waitingCandidates = {};
+
   io.on("connection", (socket) => {
     // 1. JOIN ROOM
     socket.on("join-room", ({ roomId, name, role }) => {
@@ -68,8 +70,7 @@ export const setupSocket = (io) => {
       socket.to(roomId).emit("output-update", { output, isError });
     });
 
-
-   // 5. LIVE CHAT MESSAGE (Live sync + MongoDB save)
+    // 5. LIVE CHAT MESSAGE (Live sync + MongoDB save)
     socket.on(
       "send-message",
       async ({ roomId, message, senderName, senderRole }) => {
@@ -117,8 +118,57 @@ export const setupSocket = (io) => {
     socket.on("webrtc-leave", ({ roomId }) => {
       socket.to(roomId).emit("webrtc-leave");
     });
-    // 5. DISCONNECT (3-second grace period ke saath)
+
+    // 7. WAITING ROOM (ADMIT / DENY)
+    socket.on("request-join", ({ roomId, name }) => {
+      if (!waitingCandidates[roomId]) {
+        waitingCandidates[roomId] = [];
+      }
+      waitingCandidates[roomId] = waitingCandidates[roomId].filter(
+        (c) => c.socketId !== socket.id
+      );
+      waitingCandidates[roomId].push({ socketId: socket.id, name });
+
+      io.to(roomId).emit("waiting-list-update", waitingCandidates[roomId]);
+    });
+
+    socket.on("get-waiting-list", ({ roomId }) => {
+      socket.emit("waiting-list-update", waitingCandidates[roomId] || []);
+    });
+
+    socket.on("admit-candidate", ({ roomId, candidateSocketId }) => {
+      if (waitingCandidates[roomId]) {
+        waitingCandidates[roomId] = waitingCandidates[roomId].filter(
+          (c) => c.socketId !== candidateSocketId
+        );
+        io.to(roomId).emit("waiting-list-update", waitingCandidates[roomId]);
+      }
+      io.to(candidateSocketId).emit("join-approved");
+    });
+
+    socket.on("deny-candidate", ({ roomId, candidateSocketId }) => {
+      if (waitingCandidates[roomId]) {
+        waitingCandidates[roomId] = waitingCandidates[roomId].filter(
+          (c) => c.socketId !== candidateSocketId
+        );
+        io.to(roomId).emit("waiting-list-update", waitingCandidates[roomId]);
+      }
+      io.to(candidateSocketId).emit("join-denied");
+    });
+
+    // 8. DISCONNECT (Waiting cleanup + 3-second grace period)
     socket.on("disconnect", () => {
+      // Waiting list se cleanup (agar candidate lobby se hi chala gaya)
+      for (const rId in waitingCandidates) {
+        const before = waitingCandidates[rId].length;
+        waitingCandidates[rId] = waitingCandidates[rId].filter(
+          (c) => c.socketId !== socket.id
+        );
+        if (waitingCandidates[rId].length !== before) {
+          io.to(rId).emit("waiting-list-update", waitingCandidates[rId]);
+        }
+      }
+
       const { roomId, name, role } = socket.data || {};
       if (!roomId || !roomParticipants.has(roomId)) return;
 
