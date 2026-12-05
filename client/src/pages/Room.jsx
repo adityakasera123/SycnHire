@@ -662,6 +662,42 @@ export default function Room() {
           currentUserName={isHost ? currentUser?.name : candidateName.trim()}
         />
       </div>
+      {/* End Interview Confirmation Modal */}
+      {showEndModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="max-w-sm w-full rounded-2xl bg-zinc-900 border border-zinc-800 p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center gap-2.5 text-red-400">
+              <div className="w-9 h-9 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center">
+                <Lock className="w-4 h-4" />
+              </div>
+              <h3 className="text-base font-semibold text-zinc-100">
+                End Interview Session?
+              </h3>
+            </div>
+
+            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+              This will permanently lock the code editor and language selector in{" "}
+              <span className="text-zinc-200 font-medium">read-only mode</span>{" "}
+              for both you and the candidate.
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                onClick={() => setShowEndModal(false)}
+                className="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleEndInterview}
+                className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-medium text-white transition"
+              >
+                Yes, End Interview
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
