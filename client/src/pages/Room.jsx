@@ -215,9 +215,15 @@ export default function Room() {
   };
 
   const handleDeny = (candidateSocketId) => {
-    socketRef.current?.emit("deny-candidate", { roomId, candidateSocketId });
+    socketRef.current
+    ?.emit("deny-candidate", { roomId, candidateSocketId });
   };
 
+  const handleEndInterview = () => {
+    socketRef.current?.emit("end-interview", { roomId });
+    setRoom((prev) => (prev ? { ...prev, status: "ended" } : prev));
+    setShowEndModal(false);
+  };
   // 6. Run Code via Backend & Sync Output
   const handleRunCode = async () => {
     if (!code.trim()) return;
@@ -525,13 +531,25 @@ export default function Room() {
           </button>
 
           {isHost ? (
-            <button
-              onClick={handleCopyLink}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white transition"
-            >
-              <Copy className="w-3.5 h-3.5" />
-              Copy Invite
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleCopyLink}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white transition"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                Copy Invite
+              </button>
+
+              {!isReadOnly && (
+                <button
+                  onClick={() => setShowEndModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600/15 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 text-xs font-medium transition"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  End Interview
+                </button>
+              )}
+            </div>
           ) : (
             <button
               onClick={() => navigate("/login")}
