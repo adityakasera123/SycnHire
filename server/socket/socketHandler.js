@@ -156,6 +156,15 @@ export const setupSocket = (io) => {
       io.to(candidateSocketId).emit("join-denied");
     });
 
+    // END INTERVIEW & LOCK SESSION
+    socket.on("end-interview", async ({ roomId }) => {
+      try {
+        await Room.findOneAndUpdate({ roomId }, { status: "ended" });
+        io.to(roomId).emit("interview-ended");
+      } catch (err) {
+        console.error("End interview error:", err.message);
+      }
+    });
     // 8. DISCONNECT (Waiting cleanup + 3-second grace period)
     socket.on("disconnect", () => {
       // Waiting list se cleanup (agar candidate lobby se hi chala gaya)

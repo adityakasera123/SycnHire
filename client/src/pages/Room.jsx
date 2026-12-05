@@ -58,6 +58,7 @@ export default function Room() {
   const [output, setOutput] = useState("");
   const [showProblem, setShowProblem] = useState(true);
   const [waitingList, setWaitingList] = useState([]);
+  const [showEndModal, setShowEndModal] = useState(false);
   const [joinStatus, setJoinStatus] = useState("checking"); // "checking" | "waiting" | "admitted" | "denied"
   const [isError, setIsError] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
@@ -171,10 +172,16 @@ export default function Room() {
       setMessages((prev) => [...prev, msg]);
     });
 
+    socket.on("interview-ended", () => {
+      setRoom((prev) => (prev ? { ...prev, status: "ended" } : prev));
+      toast("Interview has ended. Workspace is now read-only.", { icon: "🔒" });
+    });
+
     return () => {
       socket.off("waiting-list-update", handleWaitingListUpdate);
       socket.off("join-approved", handleJoinApproved);
       socket.off("join-denied", handleJoinDenied);
+      socket.off("interview-ended");
       socket.disconnect();
     };
   }, [hasJoined, roomId, room?._id]);
