@@ -4,6 +4,7 @@ import Signup from "./pages/Signup";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Room from "./pages/Room";
+import RoomReport from "./pages/RoomReport";
 
 
 export default function App() {
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/room/:roomId" element={<Room />} />
+        <Route path="/report/:roomId" element={<RoomReport />} />
       </Routes>
     </BrowserRouter>
   );
