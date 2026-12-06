@@ -6,6 +6,7 @@ import {
   Copy,
   ExternalLink,
   Code2,
+  FileText,
   Clock,
   CheckCircle2,
   Radio,
@@ -311,13 +312,25 @@ export default function Dashboard() {
                     )}
                   </div>
 
-                  <button
-                    onClick={() => navigate(`/room/${room.roomId}`)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600/15 hover:bg-indigo-600 text-indigo-300 hover:text-white text-xs font-medium transition"
-                  >
-                    Enter Room
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </button>
+                 <div className="flex items-center gap-2">
+                    {room.status === "ended" && (
+                      <button
+                        onClick={() => navigate(`/report/${room.roomId}`)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-medium transition"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        View Report
+                      </button>
+                    )}
+
+                    <button
+                      onClick={() => navigate(`/room/${room.roomId}`)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600/15 hover:bg-indigo-600 text-indigo-300 hover:text-white text-xs font-medium transition"
+                    >
+                      Enter Room
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
