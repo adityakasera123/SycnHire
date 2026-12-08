@@ -165,6 +165,22 @@ export const setupSocket = (io) => {
         console.error("End interview error:", err.message);
       }
     });
+    // LIVE PROBLEM STATEMENT UPDATE
+    socket.on("update-problem", async ({ roomId, problemStatement, sampleInput, sampleOutput }) => {
+      try {
+        await Room.findOneAndUpdate(
+          { roomId },
+          { problemStatement, sampleInput, sampleOutput }
+        );
+        io.to(roomId).emit("problem-updated", {
+          problemStatement,
+          sampleInput,
+          sampleOutput,
+        });
+      } catch (err) {
+        console.error("Update problem error:", err.message);
+      }
+    });
     // 8. DISCONNECT (Waiting cleanup + 3-second grace period)
     socket.on("disconnect", () => {
       // Waiting list se cleanup (agar candidate lobby se hi chala gaya)
