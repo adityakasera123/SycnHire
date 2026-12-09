@@ -35,6 +35,15 @@ const roomSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    problems: [
+      {
+        id: { type: String, required: true },
+        title: { type: String, default: "" },
+        statement: { type: String, default: "" },
+        sampleInput: { type: String, default: "" },
+        sampleOutput: { type: String, default: "" },
+      },
+    ],
     code: {
       type: String,
       default: "// Write your code here...\n",
