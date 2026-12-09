@@ -177,6 +177,21 @@ export default function Room() {
       toast("Interview has ended. Workspace is now read-only.", { icon: "🔒" });
     });
 
+    socket.on("problem-updated", ({ problemStatement, sampleInput, sampleOutput }) => {
+      setRoom((prev) =>
+        prev ? { ...prev, problemStatement, sampleInput, sampleOutput } : prev
+      );
+      if (sampleInput) {
+        setCustomInput(sampleInput);
+      }
+      setShowProblem(true);
+      if (!isHost) {
+        toast("Problem statement updated by interviewer", { icon: "📝" });
+      }
+    });
+
+    socket.off("problem-updated");
+
     return () => {
       socket.off("waiting-list-update", handleWaitingListUpdate);
       socket.off("join-approved", handleJoinApproved);
@@ -223,6 +238,22 @@ export default function Room() {
     socketRef.current?.emit("end-interview", { roomId });
     setRoom((prev) => (prev ? { ...prev, status: "ended" } : prev));
     setShowEndModal(false);
+  };
+
+  const handleSaveProblem = ({ problemStatement, sampleInput, sampleOutput }) => {
+    socketRef.current?.emit("update-problem", {
+      roomId,
+      problemStatement,
+      sampleInput,
+      sampleOutput,
+    });
+    setRoom((prev) =>
+      prev ? { ...prev, problemStatement, sampleInput, sampleOutput } : prev
+    );
+    if (sampleInput) {
+      setCustomInput(sampleInput);
+    }
+    toast.success("Problem updated & synced!");
   };
   // 6. Run Code via Backend & Sync Output
   const handleRunCode = async () => {
@@ -612,6 +643,9 @@ export default function Room() {
             sampleInput={room?.sampleInput}
             sampleOutput={room?.sampleOutput}
             onClose={() => setShowProblem(false)}
+            isHost={isHost}
+            isReadOnly={isReadOnly}
+            onSaveProblem={handleSaveProblem}
           />
         )}
 
