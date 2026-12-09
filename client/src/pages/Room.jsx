@@ -189,14 +189,26 @@ export default function Room() {
         toast("Problem statement updated by interviewer", { icon: "📝" });
       }
     });
-
-    socket.off("problem-updated");
+socket.on("problem-updated", ({ problems = [], problemStatement, sampleInput, sampleOutput }) => {
+      setRoom((prev) =>
+        prev ? { ...prev, problems, problemStatement, sampleInput, sampleOutput } : prev
+      );
+      if (sampleInput) {
+        setCustomInput(sampleInput);
+      }
+      setShowProblem(true);
+      if (!isHost) {
+        toast("Questions updated by interviewer", { icon: "📝" });
+      }
+    });
+   
 
     return () => {
       socket.off("waiting-list-update", handleWaitingListUpdate);
       socket.off("join-approved", handleJoinApproved);
       socket.off("join-denied", handleJoinDenied);
       socket.off("interview-ended");
+      socket.off("problem-updated");
       socket.disconnect();
     };
   }, [hasJoined, roomId, room?._id]);
@@ -240,20 +252,27 @@ export default function Room() {
     setShowEndModal(false);
   };
 
-  const handleSaveProblem = ({ problemStatement, sampleInput, sampleOutput }) => {
+  const handleSaveProblem = (updatedProblems) => {
+    const first = updatedProblems[0] || {};
     socketRef.current?.emit("update-problem", {
       roomId,
-      problemStatement,
-      sampleInput,
-      sampleOutput,
+      problems: updatedProblems,
     });
     setRoom((prev) =>
-      prev ? { ...prev, problemStatement, sampleInput, sampleOutput } : prev
+      prev
+        ? {
+            ...prev,
+            problems: updatedProblems,
+            problemStatement: first.statement || "",
+            sampleInput: first.sampleInput || "",
+            sampleOutput: first.sampleOutput || "",
+          }
+        : prev
     );
-    if (sampleInput) {
-      setCustomInput(sampleInput);
+    if (first.sampleInput) {
+      setCustomInput(first.sampleInput);
     }
-    toast.success("Problem updated & synced!");
+    toast.success("Questions synced with candidate!");
   };
   // 6. Run Code via Backend & Sync Output
   const handleRunCode = async () => {
@@ -639,6 +658,7 @@ export default function Room() {
         {showProblem && (
           <ProblemPanel
             title={room?.title}
+            problems={room?.problems}
             problemStatement={room?.problemStatement}
             sampleInput={room?.sampleInput}
             sampleOutput={room?.sampleOutput}

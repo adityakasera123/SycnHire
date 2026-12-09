@@ -166,13 +166,26 @@ export const setupSocket = (io) => {
       }
     });
     // LIVE PROBLEM STATEMENT UPDATE
-    socket.on("update-problem", async ({ roomId, problemStatement, sampleInput, sampleOutput }) => {
+    // LIVE MULTI-QUESTION QUEUE UPDATE
+    socket.on("update-problem", async ({ roomId, problems = [] }) => {
       try {
+        const firstProblem = problems[0] || {};
+        const problemStatement = firstProblem.statement || "";
+        const sampleInput = firstProblem.sampleInput || "";
+        const sampleOutput = firstProblem.sampleOutput || "";
+
         await Room.findOneAndUpdate(
           { roomId },
-          { problemStatement, sampleInput, sampleOutput }
+          {
+            problems,
+            problemStatement,
+            sampleInput,
+            sampleOutput,
+          }
         );
+
         io.to(roomId).emit("problem-updated", {
+          problems,
           problemStatement,
           sampleInput,
           sampleOutput,
