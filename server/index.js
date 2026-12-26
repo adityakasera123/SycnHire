@@ -15,18 +15,27 @@ connectDB();
 const app = express();
 const server = http.createServer(app);
 
+const allowedOrigins = [
+  process.env.CLIENT_URL?.trim().replace(/\/$/, ""),
+  "http://localhost:5173",
+].filter(Boolean);
+
 // Socket.io setup with CORS
 const io = new Server(server, {
   cors: {
-    origin: "http://localhost:5173",
+    origin: allowedOrigins,
     methods: ["GET", "POST", "PATCH"],
   },
 });
 
 setupSocket(io);
 
-app.use(cors({ origin: "http://localhost:5173" }));
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
+
+app.get("/", (req, res) => {
+  res.send("SyncHire API is running");
+});
 
 app.use("/api/auth", authRoutes);
 app.use("/api/rooms", roomRoutes);
